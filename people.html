@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BugSystem — People</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><div class="brand-name">Bug<em>·</em>System</div><div class="brand-sub">Issue Tracking System</div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">Issues</div><a href="index.html" class="nav-link">◈ Dashboard</a><a href="create-issue.html" class="nav-link">＋ New Issue</a>
+      <div class="nav-group">Manage</div><a href="people.html" class="nav-link active">◎ People</a><a href="projects.html" class="nav-link">◫ Projects</a><a href="view-issue.html" class="nav-link">◉ View Issue</a>
+    </nav>
+    <div class="sidebar-foot">BugSystem · Prototype</div>
+  </aside>
+  <main class="main">
+    <header class="page-header"><div class="eyebrow">Manage</div><h1>People</h1></header>
+    <section class="card">
+      <div class="card-title">Add a person</div>
+      <form id="person-form">
+        <div class="form-grid">
+          <div class="field"><label for="f-name">First name</label><input id="f-name" maxlength="80" required /></div>
+          <div class="field"><label for="f-surname">Surname</label><input id="f-surname" maxlength="80" required /></div>
+          <div class="field"><label for="f-email">Email</label><input id="f-email" type="email" maxlength="254" required /></div>
+          <div class="field"><label for="f-username">Username</label><input id="f-username" maxlength="40" required /></div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">＋ Add person</button><button type="reset" class="btn btn-ghost">Clear</button></div>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-title">All people <span id="people-count" class="badge badge-neutral"></span></div>
+      <div id="people-list"></div>
+    </section>
+  </main>
+</div>
+<div id="toast-container" aria-live="polite"></div>
+<script src="storage.js"></script>
+<script>
+  function toast(message, type = "success") {
+    const element = document.createElement("div");
+    element.className = "toast " + type;
+    element.textContent = message;
+    document.getElementById("toast-container").appendChild(element);
+    window.setTimeout(() => element.remove(), 3200);
+  }
+  function render() {
+    const people = getAllPeople();
+    const container = document.getElementById("people-list");
+    document.getElementById("people-count").textContent = people.length;
+    if (!people.length) {
+      container.innerHTML = '<div class="empty">No people yet. Add the first team member above.</div>';
+      return;
+    }
+    const rows = people.map((person) => '<tr><td class="cell-name">' + escapeHTML(person.name + " " + person.surname) + '</td><td>@' + escapeHTML(person.username) + '</td><td>' + escapeHTML(person.email) + '</td><td class="cell-mono">' + escapeHTML(person.id) + '</td><td><button class="btn btn-danger" type="button" data-delete-person="' + escapeHTML(person.id) + '">Remove</button></td></tr>').join("");
+    container.innerHTML = '<table class="data-table"><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>ID</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  document.getElementById("person-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = document.getElementById("f-name").value;
+    try {
+      createPerson(name, document.getElementById("f-surname").value, document.getElementById("f-email").value, document.getElementById("f-username").value);
+      event.currentTarget.reset(); render(); toast(name.trim() + " was added.");
+    } catch (error) { toast(error.message, "error"); }
+  });
+  document.getElementById("people-list").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-delete-person]");
+    if (!button || !confirm("Remove this person? This cannot be undone.")) return;
+    try { deletePerson(button.dataset.deletePerson); render(); toast("Person removed."); }
+    catch (error) { toast(error.message, "error"); }
+  });
+  render();
+</script>
+</body>
+</html>
