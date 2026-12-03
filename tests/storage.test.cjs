@@ -30,6 +30,12 @@ test("rejects unsupported status and priority", () => {
   assert.throws(() => context.createBug({ summary: "Test", priority: "urgent" }), /valid issue priority/);
 });
 
+test("rejects unsupported status and priority when updating an issue", () => {
+  const bug = context.getAllBugs()[0];
+  assert.throws(() => context.updateBug(bug.id, { status: "unknown" }), /valid issue status/);
+  assert.throws(() => context.updateBug(bug.id, { priority: "urgent" }), /valid issue priority/);
+});
+
 test("rejects duplicate usernames and emails", () => {
   assert.throws(() => context.createPerson("Test", "User", "alex@example.test", "different"), /email address is already registered/);
   assert.throws(() => context.createPerson("Test", "User", "new@example.test", "ALEX_M"), /already in use/);
