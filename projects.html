@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BugSystem — Projects</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><div class="brand-name">Bug<em>·</em>System</div><div class="brand-sub">Issue Tracking System</div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">Issues</div><a href="index.html" class="nav-link">◈ Dashboard</a><a href="create-issue.html" class="nav-link">＋ New Issue</a>
+      <div class="nav-group">Manage</div><a href="people.html" class="nav-link">◎ People</a><a href="projects.html" class="nav-link active">◫ Projects</a><a href="view-issue.html" class="nav-link">◉ View Issue</a>
+    </nav>
+    <div class="sidebar-foot">BugSystem · Prototype</div>
+  </aside>
+  <main class="main">
+    <header class="page-header"><div class="eyebrow">Manage</div><h1>Projects</h1></header>
+    <section class="card">
+      <div class="card-title">Add a project</div>
+      <form id="project-form">
+        <div class="field" style="max-width:440px"><label for="f-name">Project name</label><input type="text" id="f-name" maxlength="100" placeholder="e.g. Portal Redesign" required /></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">＋ Add project</button><button type="reset" class="btn btn-ghost">Clear</button></div>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-title">All projects <span id="projects-count" class="badge badge-neutral"></span></div>
+      <div id="projects-list"></div>
+    </section>
+  </main>
+</div>
+<div id="toast-container" aria-live="polite"></div>
+<script src="storage.js"></script>
+<script>
+  function toast(message, type = "success") {
+    const element = document.createElement("div");
+    element.className = "toast " + type;
+    element.textContent = message;
+    document.getElementById("toast-container").appendChild(element);
+    window.setTimeout(() => element.remove(), 3200);
+  }
+  function render() {
+    const projects = getAllProjects();
+    const bugs = getAllBugs();
+    const container = document.getElementById("projects-list");
+    document.getElementById("projects-count").textContent = projects.length;
+    if (!projects.length) {
+      container.innerHTML = '<div class="empty">No projects yet. Add the first one above.</div>';
+      return;
+    }
+    const rows = projects.map((project) => {
+      const openCount = bugs.filter((bug) => bug.projectId === project.id && !["resolved", "closed"].includes(bug.status)).length;
+      const badge = openCount ? '<span class="badge badge-warm">' + openCount + ' open</span>' : '<span class="badge badge-green">All clear</span>';
+      return '<tr><td class="cell-name">' + escapeHTML(project.name) + '</td><td>' + badge + '</td><td class="cell-mono">' + escapeHTML(project.id) + '</td><td><button class="btn btn-danger" type="button" data-delete-project="' + escapeHTML(project.id) + '">Remove</button></td></tr>';
+    }).join("");
+    container.innerHTML = '<table class="data-table"><thead><tr><th>Project name</th><th>Open issues</th><th>ID</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  document.getElementById("project-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = document.getElementById("f-name").value;
+    try { createProject(name); event.currentTarget.reset(); render(); toast('"' + name.trim() + '" added.'); }
+    catch (error) { toast(error.message, "error"); }
+  });
+  document.getElementById("projects-list").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-delete-project]");
+    if (!button || !confirm("Remove this project? This cannot be undone.")) return;
+    try { deleteProject(button.dataset.deleteProject); render(); toast("Project removed."); }
+    catch (error) { toast(error.message, "error"); }
+  });
+  render();
+</script>
+</body>
+</html>
