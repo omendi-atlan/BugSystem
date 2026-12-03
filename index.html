@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BugTracker System: Dashboard</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <div class="brand-name">Bug<em>·</em>Tracker</div>
+          <div class="brand-sub">Issue Tracking System</div>
+        </div>
+        <nav class="sidebar-nav">
+          <div class="nav-group">Issues</div>
+          <a href="index.html" class="nav-link active">◈ Dashboard</a>
+          <a href="create-issue.html" class="nav-link">＋ New Issue</a>
+          <div class="nav-group">Manage</div>
+          <a href="people.html" class="nav-link">◎ People</a>
+          <a href="projects.html" class="nav-link">◫ Projects</a>
+          <a href="view-issue.html" class="nav-link">◉ View Issue</a>
+        </nav>
+        <div class="sidebar-foot">&copy; Group T</div>
+      </aside>
+      <main class="main">
+        <div class="page-header">
+          <div class="eyebrow">Overview</div>
+          <h1>Dashboard</h1>
+        </div>
+        <div class="dashboard-wrapper">
+          <div class="wrapper-container">
+            <main class="board">
+              <section class="column">
+                <header class="column-header">Backlog</header>
+                <section id="col-backlog" class="column-body"></section>
+              </section>
+              <section class="column">
+                <header class="column-header">Ready</header>
+                <section id="col-ready" class="column-body"></section>
+              </section>
+              <section class="column">
+                <header class="column-header">In Progress</header>
+                <section id="col-in-progress" class="column-body"></section>
+              </section>
+              <section class="column">
+                <header class="column-header">Done</header>
+                <section id="col-done" class="column-body"></section>
+              </section>
+            </main>
+            <script src="storage.js"></script>
+            <script>
+              function renderDashboard() {
+                const allBugs = getAllBugs();
+                const columns = {
+                  backlog: document.querySelector("#col-backlog"),
+                  ready: document.querySelector("#col-ready"),
+                  "in-progress": document.querySelector("#col-in-progress"),
+                  done: document.querySelector("#col-done"),
+                };
+                Object.values(columns).forEach((column) => { column.innerHTML = ""; });
+                allBugs.forEach((bug) => {
+                  const person = findPerson(bug.assignedTo);
+                  const priorityStyle = bug.priority === "critical" || bug.priority === "high"
+                    ? "badge-red" : bug.priority === "medium" ? "badge-warm" : "badge-neutral";
+                  const bugCard = `
+                    <article class="card">
+                      <a href="view-issue.html?id=${encodeURIComponent(bug.id)}" style="text-decoration:none;color:inherit;">
+                        <h3>${escapeHTML(bug.summary)}</h3>
+                        <footer>
+                          <span class="badge ${priorityStyle}">${escapeHTML(bug.priority)}</span>
+                          <small>@${escapeHTML(person ? person.username : "none")}</small>
+                        </footer>
+                      </a>
+                    </article>`;
+                  const statusMap = { open: "backlog", overdue: "ready", "in-progress": "in-progress", resolved: "done", closed: "done" };
+                  const column = columns[statusMap[(bug.status || "open").toLowerCase()]];
+                  if (column) column.insertAdjacentHTML("beforeend", bugCard);
+                });
+                Object.values(columns).forEach((column) => {
+                  if (!column.children.length) column.innerHTML = '<div class="empty">No issues here</div>';
+                });
+              }
+              window.addEventListener("DOMContentLoaded", renderDashboard);
+            </script>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
