@@ -150,6 +150,10 @@ function updateBug(id, changes = {}) {
   const current = bugs[index];
   const next = { ...current, ...changes, id: current.id, updatedAt: new Date().toISOString() };
   next.summary = _required(next.summary, "Issue summary", 120);
+  const validStatuses = ["open", "in-progress", "resolved", "closed", "overdue"];
+  const validPriorities = ["low", "medium", "high", "critical"];
+  if (!validStatuses.includes(next.status)) throw new Error("Select a valid issue status.");
+  if (!validPriorities.includes(next.priority)) throw new Error("Select a valid issue priority.");
   if (next.identifiedBy && !findPerson(next.identifiedBy)) throw new Error("The selected reporter no longer exists.");
   if (next.assignedTo && !findPerson(next.assignedTo)) throw new Error("The selected assignee no longer exists.");
   if (next.projectId && !findProject(next.projectId)) throw new Error("The selected project no longer exists.");
