@@ -1,0 +1,8 @@
+{
+  "name": "bugsystem",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Browser-based issue tracking prototype",
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=18" }
+}
