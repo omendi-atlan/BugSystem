@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BugSystem — New Issue</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><div class="brand-name">Bug<em>·</em>System</div><div class="brand-sub">Issue Tracking System</div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">Issues</div><a href="index.html" class="nav-link">◈ Dashboard</a><a href="create-issue.html" class="nav-link active">＋ New Issue</a>
+      <div class="nav-group">Manage</div><a href="people.html" class="nav-link">◎ People</a><a href="projects.html" class="nav-link">◫ Projects</a><a href="view-issue.html" class="nav-link">◉ View Issue</a>
+    </nav>
+    <div class="sidebar-foot">BugSystem · Prototype</div>
+  </aside>
+  <main class="main">
+    <header class="page-header"><div class="eyebrow">Issues</div><h1>New Issue</h1></header>
+    <section class="card">
+      <div class="card-title">Issue details</div>
+      <form id="issue-form">
+        <div class="form-grid">
+          <div class="field field-full"><label for="summary">Summary</label><input id="summary" maxlength="120" placeholder="Short description of the issue" required /></div>
+          <div class="field field-full"><label for="description">Description</label><textarea id="description" placeholder="Steps to reproduce, expected behaviour and actual behaviour"></textarea></div>
+          <div class="field"><label for="identifiedBy">Reported by</label><select id="identifiedBy"><option value="">Unspecified</option></select></div>
+          <div class="field"><label for="assignedTo">Assigned to</label><select id="assignedTo"><option value="">Unassigned</option></select></div>
+          <div class="field"><label for="projectId">Project</label><select id="projectId"><option value="">No project</option></select></div>
+          <div class="field"><label for="dateIdentified">Date identified</label><input type="date" id="dateIdentified" /></div>
+          <div class="field"><label for="status">Status</label><select id="status"><option value="open">Open</option><option value="in-progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option><option value="overdue">Overdue</option></select></div>
+          <div class="field"><label for="priority">Priority</label><select id="priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option></select></div>
+          <div class="field"><label for="targetDate">Target resolution date</label><input type="date" id="targetDate" /></div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Create issue</button><a class="btn btn-ghost" href="index.html">Cancel</a></div>
+      </form>
+    </section>
+  </main>
+</div>
+<div id="toast-container" aria-live="polite"></div>
+<script src="storage.js"></script>
+<script>
+  const reporter = document.getElementById("identifiedBy");
+  const assignee = document.getElementById("assignedTo");
+  const project = document.getElementById("projectId");
+  getAllPeople().forEach((person) => {
+    const label = person.name + " " + person.surname;
+    reporter.add(new Option(label, person.id));
+    assignee.add(new Option(label, person.id));
+  });
+  getAllProjects().forEach((item) => project.add(new Option(item.name, item.id)));
+  document.getElementById("dateIdentified").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("issue-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    try {
+      const issue = createBug({
+        summary: document.getElementById("summary").value,
+        description: document.getElementById("description").value,
+        identifiedBy: reporter.value,
+        assignedTo: assignee.value,
+        projectId: project.value,
+        dateIdentified: document.getElementById("dateIdentified").value,
+        status: document.getElementById("status").value,
+        priority: document.getElementById("priority").value,
+        targetResolutionDate: document.getElementById("targetDate").value
+      });
+      window.location.href = "view-issue.html?id=" + encodeURIComponent(issue.id);
+    } catch (error) {
+      const toast = document.createElement("div");
+      toast.className = "toast error"; toast.textContent = error.message;
+      document.getElementById("toast-container").appendChild(toast);
+      window.setTimeout(() => toast.remove(), 3500);
+    }
+  });
+</script>
+</body>
+</html>
