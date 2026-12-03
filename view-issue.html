@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BugSystem — Issue</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><div class="brand-name">Bug<em>·</em>System</div><div class="brand-sub">Issue Tracking System</div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">Issues</div><a href="index.html" class="nav-link">◈ Dashboard</a><a href="create-issue.html" class="nav-link">＋ New Issue</a>
+      <div class="nav-group">Manage</div><a href="people.html" class="nav-link">◎ People</a><a href="projects.html" class="nav-link">◫ Projects</a><a href="view-issue.html" class="nav-link active">◉ View Issue</a>
+    </nav>
+    <div class="sidebar-foot">BugSystem · Prototype</div>
+  </aside>
+  <main class="main">
+    <header class="page-header"><div class="eyebrow">Issue record</div><h1 id="page-title">Issue details</h1></header>
+    <div id="issue-content"></div>
+  </main>
+</div>
+<div id="toast-container" aria-live="polite"></div>
+<script src="storage.js"></script>
+<script>
+  const id = new URLSearchParams(window.location.search).get("id");
+  const issue = findBug(id);
+  const root = document.getElementById("issue-content");
+  if (!issue) {
+    root.innerHTML = '<section class="card"><div class="empty">Issue not found. Return to the dashboard and select a valid issue.</div><a class="btn btn-ghost" href="index.html">Back to dashboard</a></section>';
+  } else {
+    document.getElementById("page-title").textContent = issue.summary;
+    const people = getAllPeople();
+    const projects = getAllProjects();
+    const personName = (personId) => { const p = people.find((item) => item.id === personId); return p ? p.name + " " + p.surname : ""; };
+    const selectOptions = (items, selected, label) => '<option value="">' + label + '</option>' + items.map((item) => '<option value="' + escapeHTML(item.id) + '"' + (item.id === selected ? " selected" : "") + '>' + escapeHTML(item.name + (item.surname ? " " + item.surname : "")) + '</option>').join("");
+    root.innerHTML = `
+      <section class="card">
+        <div class="card-title">Issue details</div>
+        <form id="edit-form">
+          <div class="form-grid">
+            <div class="field field-full"><label for="summary">Summary</label><input id="summary" maxlength="120" required value="${escapeHTML(issue.summary)}" /></div>
+            <div class="field field-full"><label for="description">Description</label><textarea id="description">${escapeHTML(issue.description || "")}</textarea></div>
+            <div class="field"><label for="identifiedBy">Reported by</label><select id="identifiedBy">${selectOptions(people, issue.identifiedBy, "Unspecified")}</select></div>
+            <div class="field"><label for="assignedTo">Assigned to</label><select id="assignedTo">${selectOptions(people, issue.assignedTo, "Unassigned")}</select></div>
+            <div class="field"><label for="projectId">Project</label><select id="projectId">${selectOptions(projects, issue.projectId, "No project")}</select></div>
+            <div class="field"><label for="dateIdentified">Date identified</label><input id="dateIdentified" type="date" value="${escapeHTML(issue.dateIdentified || "")}" /></div>
+            <div class="field"><label for="status">Status</label><select id="status">${["open","in-progress","resolved","closed","overdue"].map((s) => '<option value="' + s + '"' + (issue.status === s ? " selected" : "") + '>' + s.replace("-", " ") + '</option>').join("")}</select></div>
+            <div class="field"><label for="priority">Priority</label><select id="priority">${["low","medium","high","critical"].map((s) => '<option value="' + s + '"' + (issue.priority === s ? " selected" : "") + '>' + s + '</option>').join("")}</select></div>
+            <div class="field"><label for="targetDate">Target resolution date</label><input id="targetDate" type="date" value="${escapeHTML(issue.targetResolutionDate || "")}" /></div>
+            <div class="field"><label for="actualDate">Actual resolution date</label><input id="actualDate" type="date" value="${escapeHTML(issue.actualResolutionDate || "")}" /></div>
+            <div class="field field-full"><label for="resolutionSummary">Resolution summary</label><textarea id="resolutionSummary">${escapeHTML(issue.resolutionSummary || "")}</textarea></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button><a class="btn btn-ghost" href="index.html">Back</a><button class="btn btn-danger" id="delete-issue" type="button">Delete issue</button></div>
+        </form>
+      </section>
+      <section class="card">
+        <div class="card-title">Record metadata</div>
+        <p><strong>Issue ID:</strong> <span class="cell-mono">${escapeHTML(issue.id)}</span></p>
+        <p><strong>Reporter:</strong> ${escapeHTML(personName(issue.identifiedBy) || "Unspecified")}</p>
+        <p><strong>Assignee:</strong> ${escapeHTML(personName(issue.assignedTo) || "Unassigned")}</p>
+        <p><strong>Project:</strong> ${escapeHTML(projects.find((p) => p.id === issue.projectId)?.name || "None")}</p>
+      </section>`;
+    document.getElementById("edit-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      try {
+        updateBug(id, {
+          summary: document.getElementById("summary").value,
+          description: document.getElementById("description").value,
+          identifiedBy: document.getElementById("identifiedBy").value || null,
+          assignedTo: document.getElementById("assignedTo").value || null,
+          projectId: document.getElementById("projectId").value || null,
+          dateIdentified: document.getElementById("dateIdentified").value,
+          status: document.getElementById("status").value,
+          priority: document.getElementById("priority").value,
+          targetResolutionDate: document.getElementById("targetDate").value || null,
+          actualResolutionDate: document.getElementById("actualDate").value || null,
+          resolutionSummary: document.getElementById("resolutionSummary").value
+        });
+        window.location.reload();
+      } catch (error) {
+        const toast = document.createElement("div"); toast.className = "toast error"; toast.textContent = error.message;
+        document.getElementById("toast-container").appendChild(toast); window.setTimeout(() => toast.remove(), 3500);
+      }
+    });
+    document.getElementById("delete-issue").addEventListener("click", () => {
+      if (!confirm("Permanently delete this issue?")) return;
+      deleteBug(id); window.location.href = "index.html";
+    });
+  }
+</script>
+</body>
+</html>
