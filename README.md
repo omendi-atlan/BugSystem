@@ -4,6 +4,20 @@
 
 BugSystem is a lightweight issue-tracking application for recording defects, assigning ownership, organising work by project, and tracking issue status through a Kanban-style dashboard.
 
+## See the application
+
+The following images were captured by running this repository's actual HTML, CSS and JavaScript in Chromium. The issue detail capture follows a real submission through the issue form.
+
+![BugSystem Kanban dashboard showing the Backlog, Ready, In Progress and Done columns](assets/screenshots/bugsystem-dashboard.png)
+
+*The browser-based Kanban dashboard, populated with the repository's first-run demonstration records.*
+
+![BugSystem issue detail page after creating an issue through the application form](assets/screenshots/bugsystem-created-issue.png)
+
+*A demonstration issue created through the real form and displayed by the application's issue detail page. The capture uses an isolated browser context.*
+
+See [visual evidence provenance and reproduction](docs/VISUAL_EVIDENCE.md) for the capture workflow and limitations.
+
 > **Current delivery classification:** functional browser prototype / technical demonstration. It is not a secure multi-user production service. Data is stored in the current browser's `localStorage`; there is no authentication, server API, central database, backup service, or role-based access control.
 
 ## Product capabilities
